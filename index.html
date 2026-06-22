@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D1 Bookmarks | 极简书签</title>
+    <style>
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #f8fafc; max-width: 600px; margin: 40px auto; padding: 20px; }
+        .card { background: #1e293b; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        h2 { color: #38bdf8; margin-top: 0; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { background: #334155; border: 1px solid #475569; color: white; padding: 8px 12px; border-radius: 6px; flex: 1; }
+        button { background: #0284c7; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0369a1; }
+        .bookmark-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #334155; }
+        .bookmark-item:last-child { border: none; }
+        .bookmark-info a { color: #7dd3fc; text-decoration: none; font-weight: 500; }
+        .btn-del { background: #ef4444; font-size: 12px; padding: 4px 8px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>🔖 D1 Bookmarks</h2>
+        <div class="input-group">
+            <input type="text" id="title" placeholder="书签标题">
+            <input type="text" id="url" placeholder="https://...">
+            <button onclick="addBookmark()">添加</button>
+        </div>
+        <div id="list">加载中...</div>
+    </div>
+
+    <script>
+        async function loadBookmarks() {
+            const res = await fetch('/api/bookmarks');
+            const data = await res.json();
+            const list = document.getElementById('list');
+            list.innerHTML = data.length ? '' : '暂无书签';
+            data.forEach(item => {
+                list.innerHTML += `
+                    <div class="bookmark-item">
+                        <div class="bookmark-info">
+                            <strong>${item.title}</strong><br>
+                            <a href="${item.url}" target="_blank">${item.url}</a>
+                        </div>
+                        <button class="btn-del" onclick="deleteBookmark(${item.id})">删除</button>
+                    </div>`;
+            });
+        }
+
+        async function addBookmark() {
+            const title = document.getElementById('title').value;
+            const url = document.getElementById('url').value;
+            if(!title || !url) return alert('请填写完整');
+            await fetch('/api/bookmarks', {
+                method: 'POST',
+                body: JSON.stringify({ title, url })
+            });
+            document.getElementById('title').value = '';
+            document.getElementById('url').value = '';
+            loadBookmarks();
+        }
+
+        async function deleteBookmark(id) {
+            await fetch(`/api/bookmarks?id=${id}`, { method: 'DELETE' });
+            loadBookmarks();
+        }
+
+        loadBookmarks();
+    </script>
+</body>
+</html>
